@@ -42,10 +42,12 @@ import { equalEndpoint } from '../../../../../shared/units/utils';
     standalone: false,
 })
 export class NewScannerFormComponent implements AfterViewInit, OnDestroy {
+    showTrivyArguments: boolean = false;
     checkOnGoing: boolean = false;
     newScannerForm: UntypedFormGroup = this.fb.group({
         name: this.fb.control('', [Validators.required]),
         description: this.fb.control(''),
+        trivyArguments: this.fb.control(''),
         url: this.fb.control('', [
             Validators.required,
             Validators.pattern(/^http[s]?:\/\//),

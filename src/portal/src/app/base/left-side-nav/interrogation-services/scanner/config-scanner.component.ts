@@ -260,6 +260,8 @@ export class ConfigurationScannerComponent implements OnInit, OnDestroy {
             let resetValue: object = {};
             resetValue['name'] = this.selectedRow.name;
             resetValue['description'] = this.selectedRow.description;
+            resetValue['trivyArguments'] =
+                this.selectedRow.trivy_arguments || '';
             resetValue['url'] = this.selectedRow.url;
             resetValue['skipCertVerify'] = this.selectedRow.skip_certVerify;
             resetValue['useInner'] = this.selectedRow.use_internal_addr;
@@ -296,6 +298,17 @@ export class ConfigurationScannerComponent implements OnInit, OnDestroy {
             this.newScannerDialog.newScannerFormComponent.originValue =
                 clone(resetValue);
             this.newScannerDialog.editScanner = clone(this.selectedRow);
+            const formComponent = this.newScannerDialog.newScannerFormComponent;
+            formComponent.showTrivyArguments =
+                this.selectedRow.name === 'Trivy' ||
+                this.selectedRow.adapter === 'Trivy' ||
+                this.selectedRow.metadata?.scanner?.name === 'Trivy';
+            if (this.selectedRow.name === 'Trivy') {
+                formComponent.newScannerForm.disable({ emitEvent: false });
+                formComponent.newScannerForm
+                    .get('trivyArguments')
+                    .enable({ emitEvent: false });
+            }
         }
     }
 }

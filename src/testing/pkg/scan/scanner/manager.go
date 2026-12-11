@@ -244,6 +244,24 @@ func (_m *Manager) Update(ctx context.Context, registration *daoscanner.Registra
 	return r0
 }
 
+// UpdateTrivyArguments provides a mock function with given fields: ctx, uuid, value
+func (_m *Manager) UpdateTrivyArguments(ctx context.Context, uuid string, value string) error {
+	ret := _m.Called(ctx, uuid, value)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateTrivyArguments")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = rf(ctx, uuid, value)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // NewManager creates a new instance of Manager. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewManager(t interface {

@@ -168,6 +168,11 @@ func (bc *basicController) UpdateRegistration(ctx context.Context, registration 
 		return errors.Errorf("default registration %s can not be marked to deactivated", registration.UUID)
 	}
 
+	// Installation-managed scanners can change arguments without changing their connection settings.
+	if registration.Immutable && registration.Name == "Trivy" {
+		return bc.manager.UpdateTrivyArguments(ctx, registration.UUID, registration.TrivyArguments)
+	}
+
 	if isReservedName(registration.Name) {
 		return errors.BadRequestError(nil).WithMessagef(`name "%s" is reserved, please try a different name`, registration.Name)
 	}

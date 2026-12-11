@@ -36,6 +36,7 @@ func (s *ScannerRegistration) ToSwagger(_ context.Context) *models.ScannerRegist
 	}
 
 	return &models.ScannerRegistration{
+		TrivyArguments:  s.TrivyArguments,
 		UUID:            s.UUID,
 		Name:            s.Name,
 		URL:             strfmt.URI(s.URL),

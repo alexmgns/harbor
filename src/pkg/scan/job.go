@@ -34,6 +34,7 @@ import (
 	"github.com/goharbor/harbor/src/lib/config"
 	"github.com/goharbor/harbor/src/lib/errors"
 	"github.com/goharbor/harbor/src/pkg/robot/model"
+	"github.com/goharbor/harbor/src/pkg/scan/arguments"
 	"github.com/goharbor/harbor/src/pkg/scan/dao/scanner"
 	"github.com/goharbor/harbor/src/pkg/scan/report"
 	v1 "github.com/goharbor/harbor/src/pkg/scan/rest/v1"
@@ -166,6 +167,11 @@ func (j *Job) Run(ctx job.Context, params job.Parameters) error {
 	// Ignore errors as they have been validated already
 	r, _ := extractRegistration(params)
 	req, _ := ExtractScanReq(params)
+	var err error
+	req.TrivyArguments, err = arguments.Parse(r.TrivyArguments)
+	if err != nil {
+		return logAndWrapError(myLogger, err, "scan job: custom Trivy arguments")
+	}
 	mimeTypes, _ := extractMimeTypes(params)
 	scanType := v1.ScanTypeVulnerability
 	if len(req.RequestType) > 0 {

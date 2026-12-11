@@ -190,6 +190,8 @@ type Registry struct {
 // ScanRequest represents a structure that is sent to a Scanner Adapter to initiate artifact scanning.
 // Conducts all the details required to pull the artifact from a Harbor registry.
 type ScanRequest struct {
+	// TrivyArguments is an optional extension supported by the Trivy adapter.
+	TrivyArguments []string `json:"trivy_arguments,omitempty"`
 	// Connection settings for the Docker Registry v2 API exposed by Harbor.
 	Registry *Registry `json:"registry"`
 	// Artifact to be scanned.

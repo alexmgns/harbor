@@ -8987,6 +8987,10 @@ definitions:
     description: |
       Registration represents a named configuration for invoking a scanner via its adapter.
     properties:
+      trivy_arguments:
+        type: string
+        description: Extra Trivy command-line arguments. Empty uses the adapter defaults.
+        x-omitempty: false
       uuid:
         type: string
         description: The unique identifier of this registration.
@@ -9076,6 +9080,10 @@ definitions:
       - name
       - url
     properties:
+      trivy_arguments:
+        type: string
+        x-nullable: true
+        description: Extra Trivy arguments. Omit to preserve the saved value; send an empty string to clear it.
       name:
         type: string
         description: The name of this registration

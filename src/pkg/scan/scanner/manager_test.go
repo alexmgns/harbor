@@ -356,3 +356,19 @@ func TestEncryptDecryptCredentialRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, originalCred, r.AccessCredential)
 }
+
+func (suite *BasicManagerTestSuite) TestArgumentsOnlyUpdate() {
+	before, err := suite.mgr.Get(suite.Context(), suite.sampleUUID)
+	require.NoError(suite.T(), err)
+	for _, value := range []string{"--format cyclonedx", ""} {
+		require.NoError(suite.T(), suite.mgr.UpdateTrivyArguments(suite.Context(), suite.sampleUUID, value))
+		after, err := suite.mgr.Get(suite.Context(), suite.sampleUUID)
+		require.NoError(suite.T(), err)
+		require.Equal(suite.T(), value, after.TrivyArguments)
+		require.Equal(suite.T(), before.URL, after.URL)
+		require.Equal(suite.T(), before.Name, after.Name)
+		require.Equal(suite.T(), before.Auth, after.Auth)
+		require.Equal(suite.T(), before.AccessCredential, after.AccessCredential)
+	}
+	require.Error(suite.T(), suite.mgr.UpdateTrivyArguments(suite.Context(), suite.sampleUUID, "--output other.json"))
+}

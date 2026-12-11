@@ -1396,6 +1396,8 @@
         "ACTION": "ACTION"
     },
     "SCANNER": {
+        "TRIVY_ARGUMENTS": "Custom Trivy arguments",
+        "TRIVY_ARGUMENTS_HELP": "Extra arguments passed to Trivy. Leave empty to use the defaults. Custom values override generated scalar options. Changing the output format may make the result incompatible with Harbor.",
         "DELETION_SUMMARY": "Do you want to delete scanner {{param}}?",
         "SKIP_CERT_VERIFY": "Check this box to skip certificate verification when the remote registry uses a self-signed or untrusted certificate.",
         "NAME": "Name",

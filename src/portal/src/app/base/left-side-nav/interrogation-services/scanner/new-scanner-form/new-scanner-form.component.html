@@ -41,6 +41,25 @@
                 </textarea>
             </div>
         </div>
+        @if (showTrivyArguments) {
+        <div class="clr-form-control">
+            <label for="scanner-trivy-arguments" class="clr-control-label">{{
+                'SCANNER.TRIVY_ARGUMENTS' | translate
+            }}</label>
+            <div class="clr-control-container">
+                <textarea
+                    id="scanner-trivy-arguments"
+                    formControlName="trivyArguments"
+                    class="clr-textarea width-280"
+                    rows="3"
+                    placeholder="--format cyclonedx"
+                    aria-describedby="scanner-trivy-arguments-help"></textarea>
+                <span id="scanner-trivy-arguments-help" class="clr-subtext">{{
+                    'SCANNER.TRIVY_ARGUMENTS_HELP' | translate
+                }}</span>
+            </div>
+        </div>
+        }
         <div class="clr-form-control">
             <label class="required clr-control-label">{{
                 'SCANNER.ENDPOINT' | translate

@@ -218,10 +218,17 @@ func (s *scannerAPI) UpdateScanner(ctx context.Context, params operation.UpdateS
 		return s.SendError(ctx, errors.NotFoundError(nil).WithMessagef("scanner %s not found", params.RegistrationID))
 	}
 
-	// Immutable registration is not allowed
 	if r.Immutable {
-		format := "registration %s is not allowed to update as it is immutable: scanner API: update"
-		return s.SendError(ctx, errors.ForbiddenError(nil).WithMessagef(format, r.Name))
+		if r.Name != "Trivy" || params.Registration.TrivyArguments == nil ||
+			!onlyTrivyArgumentsChanged(r, params.Registration) {
+			return s.SendError(ctx, errors.ForbiddenError(nil).WithMessage(
+				"only custom Trivy arguments can be changed on the managed Trivy scanner"))
+		}
+		r.TrivyArguments = *params.Registration.TrivyArguments
+		if err := s.scannerCtl.UpdateRegistration(ctx, r); err != nil {
+			return s.SendError(ctx, err)
+		}
+		return operation.NewUpdateScannerOK()
 	}
 
 	// GET no longer returns access_credential; an empty value in the update body means "leave unchanged"
@@ -245,6 +252,9 @@ func (s *scannerAPI) UpdateScanner(ctx context.Context, params operation.UpdateS
 }
 
 func copyToScannerRegistration(r *scanner.Registration, req *models.ScannerRegistrationReq) {
+	if req.TrivyArguments != nil {
+		r.TrivyArguments = *req.TrivyArguments
+	}
 	r.Name = lib.StringValue(req.Name)
 	r.URL = lib.StringValue((*string)(req.URL))
 	r.Description = req.Description
@@ -253,6 +263,17 @@ func copyToScannerRegistration(r *scanner.Registration, req *models.ScannerRegis
 	r.UseInternalAddr = lib.BoolValue(req.UseInternalAddr)
 	r.Auth = req.Auth
 	r.AccessCredential = req.AccessCredential
+}
+
+// onlyTrivyArgumentsChanged preserves all settings managed by installation.
+func onlyTrivyArgumentsChanged(r *scanner.Registration, req *models.ScannerRegistrationReq) bool {
+	url, err := lib.NormalizeAndValidateHTTPURL(lib.StringValue((*string)(req.URL)))
+	return err == nil && lib.StringValue(req.Name) == r.Name && url == r.URL &&
+		req.Description == r.Description && req.Auth == r.Auth &&
+		(req.AccessCredential == "" || req.AccessCredential == r.AccessCredential) &&
+		(req.Disabled == nil || *req.Disabled == r.Disabled) &&
+		(req.SkipCertVerify == nil || *req.SkipCertVerify == r.SkipCertVerify) &&
+		(req.UseInternalAddr == nil || *req.UseInternalAddr == r.UseInternalAddr)
 }
 
 // scannerAuthRequiresAccessCredential matches scanner.Registration.Validate: these auth types need a non-empty credential.

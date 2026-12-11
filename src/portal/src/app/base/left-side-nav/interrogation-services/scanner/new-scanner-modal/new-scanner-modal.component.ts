@@ -55,7 +55,15 @@ export class NewScannerModalComponent {
         this.inlineAlert.close();
         this.testMap = {};
         this.newScannerFormComponent.showEndpointError = false;
-        this.newScannerFormComponent.newScannerForm.reset({ auth: 'None' });
+        this.editScanner = null;
+        this.newScannerFormComponent.showTrivyArguments = false;
+        this.newScannerFormComponent.newScannerForm.enable({
+            emitEvent: false,
+        });
+        this.newScannerFormComponent.newScannerForm.reset({
+            auth: 'None',
+            trivyArguments: '',
+        });
     }
     close(): void {
         this.opened = false;
@@ -108,7 +116,13 @@ export class NewScannerModalComponent {
             this.newScannerFormComponent.newScannerForm.get('url').value
         ];
     }
+    get managedTrivy(): boolean {
+        return this.isEdit && this.editScanner?.name === 'Trivy';
+    }
     get canTestEndpoint(): boolean {
+        if (this.managedTrivy) {
+            return false;
+        }
         if (
             this.newScannerFormComponent.newScannerForm.get('auth').value ===
             'Basic'
@@ -148,6 +162,9 @@ export class NewScannerModalComponent {
         );
     }
     get valid(): boolean {
+        if (this.managedTrivy) {
+            return !this.onSaving && !this.onTesting;
+        }
         if (
             this.onSaving ||
             this.newScannerFormComponent.isNameExisting ||
@@ -200,6 +217,16 @@ export class NewScannerModalComponent {
         return this.valid && this.hasChange();
     }
     hasChange(): boolean {
+        if (
+            (this.originValue.trivyArguments || '') !==
+            (this.newScannerFormComponent.newScannerForm.get('trivyArguments')
+                .value || '')
+        ) {
+            return true;
+        }
+        if (this.managedTrivy) {
+            return false;
+        }
         if (
             this.originValue.name !==
             this.newScannerFormComponent.newScannerForm.get('name').value
@@ -341,7 +368,7 @@ export class NewScannerModalComponent {
     save() {
         this.onSaving = true;
         this.saveBtnState = ClrLoadingState.LOADING;
-        let value = this.newScannerFormComponent.newScannerForm.value;
+        const value = this.newScannerFormComponent.newScannerForm.getRawValue();
         this.editScanner.name = value.name;
         this.editScanner.description = value.description;
         this.editScanner.url = value.url;
@@ -364,6 +391,9 @@ export class NewScannerModalComponent {
         this.editScanner.use_internal_addr = !!value.useInner;
         this.editScanner.uuid = this.uid;
         const scanner: ScannerRegistrationReq = clone(this.editScanner);
+        if (this.newScannerFormComponent.showTrivyArguments) {
+            scanner.trivy_arguments = value.trivyArguments || '';
+        }
         this.configScannerService
             .updateScanner({
                 registrationId: this.editScanner.uuid,

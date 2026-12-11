@@ -310,3 +310,15 @@ func (suite *ControllerTestSuite) TestGetMetadata() {
 	suite.NotNil(meta)
 	suite.Equal(1, len(meta.Capabilities))
 }
+
+func (suite *ControllerTestSuite) TestUpdateManagedTrivyArguments() {
+	suite.sample.UUID = "managed-trivy"
+	suite.sample.Name = "Trivy"
+	suite.sample.Immutable = true
+	for _, value := range []string{"--format cyclonedx", ""} {
+		suite.sample.TrivyArguments = value
+		suite.mMgr.On("UpdateTrivyArguments", mock.Anything, suite.sample.UUID, value).Return(nil).Once()
+		require.NoError(suite.T(), suite.c.UpdateRegistration(context.Background(), suite.sample))
+	}
+	suite.mMgr.AssertExpectations(suite.T())
+}

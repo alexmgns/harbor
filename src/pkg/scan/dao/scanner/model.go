@@ -21,6 +21,7 @@ import (
 
 	"github.com/goharbor/harbor/src/lib"
 	"github.com/goharbor/harbor/src/lib/errors"
+	"github.com/goharbor/harbor/src/pkg/scan/arguments"
 	"github.com/goharbor/harbor/src/pkg/scan/rest/auth"
 	v1 "github.com/goharbor/harbor/src/pkg/scan/rest/v1"
 )
@@ -44,6 +45,8 @@ type Registration struct {
 	Disabled    bool   `orm:"column(disabled);default(true)" json:"disabled"`
 	IsDefault   bool   `orm:"column(is_default);default(false)" json:"is_default"`
 	Health      string `orm:"-" json:"health,omitempty"`
+	// TrivyArguments are additional CLI arguments for subsequent scan jobs.
+	TrivyArguments string `orm:"column(trivy_arguments);type(text)" json:"trivy_arguments"`
 
 	// Authentication settings
 	// "","Basic", "Bearer" and api key header "X-ScannerAdapter-API-Key" can be supported
@@ -128,7 +131,8 @@ func (r *Registration) Validate(checkUUID bool) error {
 		return errors.Errorf("access_credential is required for auth type %s", r.Auth)
 	}
 
-	return nil
+	_, err = arguments.Parse(r.TrivyArguments)
+	return err
 }
 
 // Client returns client of registration

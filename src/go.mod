@@ -38,6 +38,7 @@ require (
 	github.com/gorilla/mux v1.8.1
 	github.com/graph-gophers/dataloader v5.0.0+incompatible
 	github.com/jpillora/backoff v1.0.0
+	github.com/mattn/go-shellwords v1.0.12
 	github.com/modelpack/model-spec v0.0.7
 	github.com/ncw/swift v1.0.53 // indirect
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646

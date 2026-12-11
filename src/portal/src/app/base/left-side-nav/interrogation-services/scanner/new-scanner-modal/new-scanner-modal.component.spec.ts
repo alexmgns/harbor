@@ -49,7 +49,7 @@ describe('NewScannerModalComponent', () => {
         createScanner() {
             return of(true).pipe(delay(200));
         },
-        updateScanner() {
+        updateScanner(_params?: unknown) {
             return of(true).pipe(delay(200));
         },
     };
@@ -197,4 +197,62 @@ describe('NewScannerModalComponent', () => {
             expect(component.opened).toBeFalsy();
         });
     }));
+    it('saves argument-only edits with disabled managed fields', fakeAsync(() => {
+        const update = spyOn(
+            fakedConfigScannerService,
+            'updateScanner'
+        ).and.returnValue(of(true));
+        component.isEdit = true;
+        component.uid = 'trivy';
+        component.editScanner = {
+            name: 'Trivy',
+            url: 'http://trivy:8080',
+            description: 'managed',
+            auth: '',
+            use_internal_addr: true,
+        };
+        component.originValue = {
+            name: 'Trivy',
+            url: 'http://trivy:8080',
+            description: 'managed',
+            auth: 'None',
+            useInner: true,
+            trivyArguments: '',
+        };
+        const form = component.newScannerFormComponent.newScannerForm;
+        form.reset(component.originValue);
+        component.newScannerFormComponent.showTrivyArguments = true;
+        form.disable({ emitEvent: false });
+        form.get('trivyArguments').enable({ emitEvent: false });
+        fixture.detectChanges();
+        expect(component.validForSaving).toBeFalse();
+        expect(
+            fixture.nativeElement.querySelector('#scanner-trivy-arguments')
+        ).toBeTruthy();
+        form.get('trivyArguments').setValue('--format cyclonedx');
+        expect(component.validForSaving).toBeTrue();
+        component.save();
+        expect(update).toHaveBeenCalledWith(
+            jasmine.objectContaining({
+                registrationId: 'trivy',
+                registration: jasmine.objectContaining({
+                    name: 'Trivy',
+                    url: 'http://trivy:8080',
+                    trivy_arguments: '--format cyclonedx',
+                    use_internal_addr: true,
+                }),
+            })
+        );
+        tick();
+    }));
+
+    it('allows clearing the saved arguments', () => {
+        component.isEdit = true;
+        component.editScanner = { name: 'Trivy' };
+        component.originValue = { trivyArguments: '--format cyclonedx' };
+        component.newScannerFormComponent.newScannerForm
+            .get('trivyArguments')
+            .setValue('');
+        expect(component.validForSaving).toBeTrue();
+    });
 });

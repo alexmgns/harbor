@@ -22,6 +22,7 @@ import (
 	"github.com/goharbor/harbor/src/lib/config"
 	"github.com/goharbor/harbor/src/lib/errors"
 	"github.com/goharbor/harbor/src/lib/q"
+	"github.com/goharbor/harbor/src/pkg/scan/arguments"
 	"github.com/goharbor/harbor/src/pkg/scan/dao/scanner"
 )
 
@@ -46,6 +47,8 @@ type Manager interface {
 
 	// Update updates the specified scanner registration.
 	Update(ctx context.Context, registration *scanner.Registration) error
+	// UpdateTrivyArguments updates only the custom arguments, preserving managed settings.
+	UpdateTrivyArguments(ctx context.Context, uuid, value string) error
 
 	// Delete deletes the specified scanner registration.
 	Delete(ctx context.Context, registrationUUID string) error
@@ -134,6 +137,21 @@ func (bm *basicManager) Update(ctx context.Context, registration *scanner.Regist
 	}
 
 	return scanner.UpdateRegistration(ctx, registration)
+}
+
+func (bm *basicManager) UpdateTrivyArguments(ctx context.Context, uuid, value string) error {
+	if _, err := arguments.Parse(value); err != nil {
+		return errors.BadRequestError(err)
+	}
+	r, err := scanner.GetRegistration(ctx, uuid)
+	if err != nil {
+		return err
+	}
+	if r == nil {
+		return errors.NotFoundError(nil).WithMessage("scanner registration not found")
+	}
+	r.TrivyArguments = value
+	return scanner.UpdateRegistration(ctx, r, "TrivyArguments", "UpdateTime")
 }
 
 // Delete ...

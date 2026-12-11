@@ -579,6 +579,94 @@ func (suite *ScannerTestSuite) TestUpdateScanner() {
 	}
 }
 
+func (suite *ScannerTestSuite) TestUpdateManagedTrivyArguments() {
+	for _, value := range []string{"--format cyclonedx", ""} {
+		suite.Security.On("IsAuthenticated").Return(true).Once()
+		suite.Security.On("Can", mock.Anything, mock.Anything, mock.Anything).Return(true).Once()
+		r := &scanner.Registration{
+			UUID:            "trivy",
+			Name:            "Trivy",
+			URL:             "http://trivy:8080",
+			Immutable:       true,
+			Description:     "managed",
+			UseInternalAddr: true,
+		}
+		suite.scannerCtl.On("GetRegistration", mock.Anything, "trivy").Return(r, nil).Once()
+		suite.scannerCtl.On("UpdateRegistration", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+			updated := args.Get(1).(*scanner.Registration)
+			suite.Equal("trivy", updated.UUID)
+			suite.Equal(value, updated.TrivyArguments)
+		}).Return(nil).Once()
+		res, err := suite.PutJSON("/scanners/trivy", map[string]any{
+			"name": r.Name, "url": r.URL, "description": r.Description,
+			"use_internal_addr": true, "trivy_arguments": value,
+		})
+		suite.NoError(err)
+		suite.Equal(200, res.StatusCode)
+	}
+}
+
+func (suite *ScannerTestSuite) TestManagedTrivyProtectsConnectionSettings() {
+	for _, change := range []map[string]any{
+		{"url": "http://other:8080"}, {"name": "renamed"}, {"description": "changed"},
+		{"disabled": true}, {"use_internal_addr": false}, {"skip_certVerify": true},
+		{"auth": "Bearer", "access_credential": "changed"},
+	} {
+		suite.Security.On("IsAuthenticated").Return(true).Once()
+		suite.Security.On("Can", mock.Anything, mock.Anything, mock.Anything).Return(true).Once()
+		r := &scanner.Registration{
+			UUID:            "trivy",
+			Name:            "Trivy",
+			URL:             "http://trivy:8080",
+			Immutable:       true,
+			Description:     "managed",
+			UseInternalAddr: true,
+		}
+		suite.scannerCtl.On("GetRegistration", mock.Anything, "trivy").Return(r, nil).Once()
+		body := map[string]any{
+			"name":              r.Name,
+			"url":               r.URL,
+			"description":       r.Description,
+			"use_internal_addr": true,
+			"trivy_arguments":   "--format cyclonedx",
+		}
+		for key, value := range change {
+			body[key] = value
+		}
+		res, err := suite.PutJSON("/scanners/trivy", body)
+		suite.NoError(err)
+		suite.Equal(403, res.StatusCode)
+	}
+}
+
+func (suite *ScannerTestSuite) TestUpdateScannerPreservesOmittedTrivyArguments() {
+	for _, include := range []bool{false, true} {
+		suite.Security.On("IsAuthenticated").Return(true).Once()
+		suite.Security.On("Can", mock.Anything, mock.Anything, mock.Anything).Return(true).Once()
+		r := &scanner.Registration{
+			UUID:           "custom",
+			Name:           "custom",
+			URL:            "http://trivy:8080",
+			TrivyArguments: "--format cyclonedx",
+		}
+		suite.scannerCtl.On("GetRegistration", mock.Anything, "custom").Return(r, nil).Once()
+		expected := "--format cyclonedx"
+		if include {
+			expected = ""
+		}
+		suite.scannerCtl.On("UpdateRegistration", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+			suite.Equal(expected, args.Get(1).(*scanner.Registration).TrivyArguments)
+		}).Return(nil).Once()
+		body := map[string]any{"name": r.Name, "url": r.URL}
+		if include {
+			body["trivy_arguments"] = ""
+		}
+		res, err := suite.PutJSON("/scanners/custom", body)
+		suite.NoError(err)
+		suite.Equal(200, res.StatusCode)
+	}
+}
+
 func TestScannerTestSuite(t *testing.T) {
 	suite.Run(t, &ScannerTestSuite{})
 }
